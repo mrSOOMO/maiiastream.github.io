@@ -61,6 +61,37 @@
         .custom-text-widget { display: inline-block; box-sizing: border-box; background-position: center; background-size: cover; background-repeat: no-repeat; }
         .custom-img-widget { display: inline-block; line-height: 0; }
 
+        /* --- IMAGE UPLOAD --- */
+        .img-input-wrap { display: flex; flex-direction: column; gap: 6px; }
+        .img-tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+        .img-tab { flex: 1; padding: 6px; border: 1px solid #ddd; border-radius: 6px; background: #f9f9f9; cursor: pointer; font-size: 12px; font-weight: bold; color: #667; text-align: center; transition: all 0.15s; }
+        .img-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .img-upload-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; border: 2px dashed #ddd; border-radius: 8px; cursor: pointer; color: #667; font-size: 13px; transition: border-color 0.2s; }
+        .img-upload-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .img-preview { width: 100%; height: 60px; object-fit: cover; border-radius: 6px; display: none; margin-top: 4px; }
+
+        /* --- COLOR + OPACITY --- */
+        .color-opacity-wrap { display: flex; gap: 8px; align-items: flex-end; }
+        .color-opacity-wrap input[type="color"] { flex: 1; }
+        .opacity-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 70px; }
+        .opacity-wrap input[type="range"] { width: 100%; padding: 0; border: none; background: none; height: 20px; }
+        .opacity-val { font-size: 11px; color: #667; text-align: center; }
+        .transparent-btn { font-size: 11px; padding: 4px 6px; border: 1px solid #ddd; border-radius: 5px; background: white; cursor: pointer; color: #667; white-space: nowrap; }
+        .transparent-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* --- TEXT TOOLS --- */
+        .text-style-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+        .style-btn { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; background: white; cursor: pointer; font-size: 13px; color: #333; transition: all 0.15s; }
+        .style-btn:hover { border-color: var(--primary); }
+        .style-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .align-btn { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; background: white; cursor: pointer; font-size: 13px; color: #333; transition: all 0.15s; }
+        .align-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* --- BG FIT --- */
+        .fit-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+        .fit-btn { flex: 1; min-width: 60px; padding: 5px 4px; border: 1px solid #ddd; border-radius: 6px; background: white; cursor: pointer; font-size: 11px; color: #667; text-align: center; transition: all 0.15s; }
+        .fit-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
         /* SYSTEM */
         #widget-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; display: none; justify-content: center; align-items: center; background: transparent; }
         body.is-widget #widget-overlay { display: flex; }
@@ -89,8 +120,37 @@
             <h2>1. Прогресс сбора</h2>
             <div class="form-group"><label>Цель</label><input type="text" id="p_title" value="На новую камеру"></div>
             <div class="form-row"><div class="form-group"><label>Собрано</label><input type="number" id="p_cur" value="500"></div><div class="form-group"><label>Надо</label><input type="number" id="p_goal" value="2000"></div><div class="form-group"><label>Валюта</label><input type="text" id="p_unit" value="$"></div></div>
-            <div class="form-row"><div class="form-group"><label>Цвет фона</label><input type="color" id="p_bg" value="#1e1e2e"></div><div class="form-group"><label>Цвет текста</label><input type="color" id="p_tc" value="#ffffff"></div><div class="form-group"><label>Цвет прогресса</label><input type="color" id="p_fill" value="#00b894"></div></div>
-            <div class="form-group"><label>URL картинки фона</label><input type="text" id="p_img" placeholder="https://..."></div>
+            <div class="form-row">
+                <div class="form-group"><label>Цвет фона</label>
+                    <div class="color-opacity-wrap">
+                        <input type="color" id="p_bg" value="#1e1e2e">
+                        <div class="opacity-wrap"><input type="range" id="p_bg_op" min="0" max="100" value="100" oninput="syncOp('p_bg_op')"><div class="opacity-val" id="p_bg_op_val">100%</div></div>
+                        <button class="transparent-btn" onclick="setTransparent('p_bg','p_bg_op')">□ Прозрачный</button>
+                    </div>
+                </div>
+                <div class="form-group"><label>Цвет текста</label><input type="color" id="p_tc" value="#ffffff"></div>
+                <div class="form-group"><label>Цвет прогресса</label><input type="color" id="p_fill" value="#00b894"></div>
+            </div>
+            <div class="form-group"><label>Фон (картинка)</label>
+                <div class="img-input-wrap">
+                    <div class="img-tabs">
+                        <div class="img-tab active" onclick="switchImgTab('p_img','url',this)">🔗 URL</div>
+                        <div class="img-tab" onclick="switchImgTab('p_img','file',this)">📁 Файл</div>
+                    </div>
+                    <input type="text" id="p_img" placeholder="https://...">
+                    <input type="file" id="p_img_file" accept="image/*" style="display:none" onchange="loadImgFile('p_img','p_img_preview',this)">
+                    <div class="img-upload-btn" id="p_img_filebtn" style="display:none" onclick="document.getElementById('p_img_file').click()">📁 Выбрать файл с компьютера</div>
+                    <img id="p_img_preview" class="img-preview">
+                </div>
+                <div class="fit-row">
+                    <button class="fit-btn active" onclick="setFit('p_fit','cover',this)">Cover</button>
+                    <button class="fit-btn" onclick="setFit('p_fit','contain',this)">Contain</button>
+                    <button class="fit-btn" onclick="setFit('p_fit','tile',this)">Tile</button>
+                    <button class="fit-btn" onclick="setFit('p_fit','center',this)">Center</button>
+                    <button class="fit-btn" onclick="setFit('p_fit','stretch',this)">Stretch</button>
+                </div>
+                <input type="hidden" id="p_fit" value="cover">
+            </div>
             <div class="url-box"><label>Ссылка для OBS:</label><input type="text" id="p_url" readonly onclick="copy(this)"></div>
         </div>
 
@@ -98,8 +158,36 @@
             <h2>2. Топ донатеры</h2>
             <div class="form-group"><label>Заголовок</label><input type="text" id="d_title" value="Лучшие меценаты"></div>
             <div class="form-group"><label>Список (Имя:Сумма через запятую)</label><textarea id="d_list" rows="2">Alex:500, Marina:300</textarea></div>
-            <div class="form-row"><div class="form-group"><label>Цвет фона</label><input type="color" id="d_bg" value="#2d3436"></div><div class="form-group"><label>Цвет текста</label><input type="color" id="d_tc" value="#ffffff"></div></div>
-            <div class="form-group"><label>URL картинки фона</label><input type="text" id="d_img" placeholder="https://..."></div>
+            <div class="form-row">
+                <div class="form-group"><label>Цвет фона</label>
+                    <div class="color-opacity-wrap">
+                        <input type="color" id="d_bg" value="#2d3436">
+                        <div class="opacity-wrap"><input type="range" id="d_bg_op" min="0" max="100" value="100" oninput="syncOp('d_bg_op')"><div class="opacity-val" id="d_bg_op_val">100%</div></div>
+                        <button class="transparent-btn" onclick="setTransparent('d_bg','d_bg_op')">□ Прозрачный</button>
+                    </div>
+                </div>
+                <div class="form-group"><label>Цвет текста</label><input type="color" id="d_tc" value="#ffffff"></div>
+            </div>
+            <div class="form-group"><label>Фон (картинка)</label>
+                <div class="img-input-wrap">
+                    <div class="img-tabs">
+                        <div class="img-tab active" onclick="switchImgTab('d_img','url',this)">🔗 URL</div>
+                        <div class="img-tab" onclick="switchImgTab('d_img','file',this)">📁 Файл</div>
+                    </div>
+                    <input type="text" id="d_img" placeholder="https://...">
+                    <input type="file" id="d_img_file" accept="image/*" style="display:none" onchange="loadImgFile('d_img','d_img_preview',this)">
+                    <div class="img-upload-btn" id="d_img_filebtn" style="display:none" onclick="document.getElementById('d_img_file').click()">📁 Выбрать файл с компьютера</div>
+                    <img id="d_img_preview" class="img-preview">
+                </div>
+                <div class="fit-row">
+                    <button class="fit-btn active" onclick="setFit('d_fit','cover',this)">Cover</button>
+                    <button class="fit-btn" onclick="setFit('d_fit','contain',this)">Contain</button>
+                    <button class="fit-btn" onclick="setFit('d_fit','tile',this)">Tile</button>
+                    <button class="fit-btn" onclick="setFit('d_fit','center',this)">Center</button>
+                    <button class="fit-btn" onclick="setFit('d_fit','stretch',this)">Stretch</button>
+                </div>
+                <input type="hidden" id="d_fit" value="cover">
+            </div>
             <div class="url-box"><label>Ссылка для OBS:</label><input type="text" id="d_url" readonly onclick="copy(this)"></div>
         </div>
 
@@ -114,26 +202,135 @@
         <div class="panel">
             <h2>4. Кастомный текст</h2>
             <div class="form-group"><label>Текст сообщения</label><textarea id="t_val" rows="2">Привет, зритель!</textarea></div>
+
+            <!-- Стили текста -->
+            <label style="display:block;margin-bottom:6px;font-weight:bold;font-size:13px;color:#667">Стиль текста</label>
+            <div class="text-style-row">
+                <button class="style-btn" id="t_bold_btn" onclick="toggleStyle('t_bold','t_bold_btn')"><b>Ж</b></button>
+                <button class="style-btn" id="t_italic_btn" onclick="toggleStyle('t_italic','t_italic_btn')"><i>К</i></button>
+                <button class="style-btn" id="t_underline_btn" onclick="toggleStyle('t_underline','t_underline_btn')"><u>Ч</u></button>
+                <span style="width:1px;background:#eee;margin:0 2px"></span>
+                <button class="align-btn active" id="t_align_left" onclick="setAlign('left')">≡ Лево</button>
+                <button class="align-btn" id="t_align_center" onclick="setAlign('center')">≡ Центр</button>
+                <button class="align-btn" id="t_align_right" onclick="setAlign('right')">≡ Право</button>
+            </div>
+            <input type="hidden" id="t_bold" value="0">
+            <input type="hidden" id="t_italic" value="0">
+            <input type="hidden" id="t_underline" value="0">
+            <input type="hidden" id="t_align" value="left">
+
             <div class="form-row">
                 <div class="form-group"><label>Шрифт</label>
-                    <select id="t_font"><option value="Arial">Arial</option><option value="Impact">Impact</option><option value="Georgia">Georgia</option><option value="'Segoe UI'">Segoe UI</option></select>
+                    <select id="t_font">
+                        <option value="Arial">Arial</option>
+                        <option value="Impact">Impact</option>
+                        <option value="Georgia">Georgia</option>
+                        <option value="'Segoe UI'">Segoe UI</option>
+                        <option value="'Courier New'">Courier New</option>
+                        <option value="Verdana">Verdana</option>
+                        <option value="Tahoma">Tahoma</option>
+                        <option value="'Times New Roman'">Times New Roman</option>
+                    </select>
                 </div>
                 <div class="form-group"><label>Размер (px)</label><input type="number" id="t_size" value="32"></div>
-                <div class="form-group"><label>Цвет текста</label><input type="color" id="t_col" value="#ffffff"></div>
+                <div class="form-group"><label>Высота строки</label><input type="number" id="t_lh" step="0.1" value="1.3"></div>
             </div>
             <div class="form-row">
-                <div class="form-group"><label>Цвет подложки</label><input type="color" id="t_bg" value="#4f46e5"></div>
+                <div class="form-group"><label>Межбуквенный (px)</label><input type="number" id="t_ls" value="0"></div>
+                <div class="form-group"><label>Цвет текста</label><input type="color" id="t_col" value="#ffffff"></div>
+                <div class="form-group"><label>Прозрачность текста</label>
+                    <input type="range" id="t_col_op" min="0" max="100" value="100" oninput="syncOp('t_col_op')">
+                    <div class="opacity-val" id="t_col_op_val">100%</div>
+                </div>
+            </div>
+
+            <!-- Обводка текста -->
+            <div class="form-row">
+                <div class="form-group"><label>Обводка (stroke)</label><input type="number" id="t_stroke_w" value="0" min="0" placeholder="px"></div>
+                <div class="form-group"><label>Цвет обводки</label><input type="color" id="t_stroke_c" value="#000000"></div>
+            </div>
+
+            <!-- Тень текста -->
+            <div class="form-row">
+                <div class="form-group"><label>Тень: размытие</label><input type="number" id="t_sh_blur" value="2" min="0"></div>
+                <div class="form-group"><label>Цвет тени</label><input type="color" id="t_sh_col" value="#000000"></div>
+                <div class="form-group"><label>Тень вкл</label>
+                    <select id="t_sh_on"><option value="0">Выкл</option><option value="1">Вкл</option></select>
+                </div>
+            </div>
+
+            <!-- Подложка -->
+            <div class="form-row">
+                <div class="form-group"><label>Цвет подложки</label>
+                    <div class="color-opacity-wrap">
+                        <input type="color" id="t_bg" value="#4f46e5">
+                        <div class="opacity-wrap"><input type="range" id="t_bg_op" min="0" max="100" value="100" oninput="syncOp('t_bg_op')"><div class="opacity-val" id="t_bg_op_val">100%</div></div>
+                        <button class="transparent-btn" onclick="setTransparent('t_bg','t_bg_op')">□ Прозрачный</button>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Ширина (px, 0=авто)</label><input type="number" id="t_w" value="0"></div>
+                <div class="form-group"><label>Высота (px, 0=авто)</label><input type="number" id="t_h" value="0"></div>
                 <div class="form-group"><label>Скругление (px)</label><input type="number" id="t_rad" value="10"></div>
                 <div class="form-group"><label>Отступы (px)</label><input type="number" id="t_pad" value="20"></div>
             </div>
-            <div class="form-group"><label>URL картинки фона подложки</label><input type="text" id="t_img" placeholder="https://..."></div>
+            <div class="form-group"><label>Фон подложки (картинка)</label>
+                <div class="img-input-wrap">
+                    <div class="img-tabs">
+                        <div class="img-tab active" onclick="switchImgTab('t_img','url',this)">🔗 URL</div>
+                        <div class="img-tab" onclick="switchImgTab('t_img','file',this)">📁 Файл</div>
+                    </div>
+                    <input type="text" id="t_img" placeholder="https://...">
+                    <input type="file" id="t_img_file" accept="image/*" style="display:none" onchange="loadImgFile('t_img','t_img_preview',this)">
+                    <div class="img-upload-btn" id="t_img_filebtn" style="display:none" onclick="document.getElementById('t_img_file').click()">📁 Выбрать файл с компьютера</div>
+                    <img id="t_img_preview" class="img-preview">
+                </div>
+                <div class="fit-row">
+                    <button class="fit-btn active" onclick="setFit('t_fit','cover',this)">Cover</button>
+                    <button class="fit-btn" onclick="setFit('t_fit','contain',this)">Contain</button>
+                    <button class="fit-btn" onclick="setFit('t_fit','tile',this)">Tile</button>
+                    <button class="fit-btn" onclick="setFit('t_fit','center',this)">Center</button>
+                    <button class="fit-btn" onclick="setFit('t_fit','stretch',this)">Stretch</button>
+                </div>
+                <input type="hidden" id="t_fit" value="cover">
+            </div>
             <div class="url-box"><label>Ссылка для OBS:</label><input type="text" id="t_url" readonly onclick="copy(this)"></div>
         </div>
 
         <div class="panel">
             <h2>5. Кастомное изображение</h2>
-            <div class="form-group"><label>URL Изображения</label><input type="text" id="i_url_in" placeholder="https://..."></div>
-            <div class="form-row"><div class="form-group"><label>Ширина (px)</label><input type="number" id="i_w" value="200"></div><div class="form-group"><label>Скругление (%)</label><input type="number" id="i_rad" value="0"></div><div class="form-group"><label>Прозрачность</label><input type="number" id="i_op" step="0.1" value="1"></div></div>
+            <div class="form-group"><label>Изображение</label>
+                <div class="img-input-wrap">
+                    <div class="img-tabs">
+                        <div class="img-tab active" onclick="switchImgTab('i_url_in','url',this)">🔗 URL</div>
+                        <div class="img-tab" onclick="switchImgTab('i_url_in','file',this)">📁 Файл</div>
+                    </div>
+                    <input type="text" id="i_url_in" placeholder="https://...">
+                    <input type="file" id="i_url_in_file" accept="image/*" style="display:none" onchange="loadImgFile('i_url_in','i_img_preview',this)">
+                    <div class="img-upload-btn" id="i_url_in_filebtn" style="display:none" onclick="document.getElementById('i_url_in_file').click()">📁 Выбрать файл с компьютера</div>
+                    <img id="i_img_preview" class="img-preview">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Ширина (px)</label><input type="number" id="i_w" value="200"></div>
+                <div class="form-group"><label>Высота (px, 0=авто)</label><input type="number" id="i_h" value="0"></div>
+                <div class="form-group"><label>Скругление (px)</label><input type="number" id="i_rad" value="0"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Прозрачность</label>
+                    <input type="range" id="i_op" min="0" max="100" value="100" oninput="syncOp('i_op')">
+                    <div class="opacity-val" id="i_op_val">100%</div>
+                </div>
+                <div class="form-group"><label>Объект-fit</label>
+                    <select id="i_fit">
+                        <option value="cover">Cover</option>
+                        <option value="contain">Contain</option>
+                        <option value="fill">Stretch</option>
+                        <option value="none">Center (без масштаба)</option>
+                    </select>
+                </div>
+            </div>
             <div class="url-box"><label>Ссылка для OBS:</label><input type="text" id="i_url_out" readonly onclick="copy(this)"></div>
         </div>
     </div>
@@ -213,7 +410,7 @@
         function id(name) { return document.getElementById(name); }
 
         const SETTINGS_KEY = 'streamer_tool_settings';
-        const FIELD_IDS = ['p_title','p_cur','p_goal','p_unit','p_bg','p_tc','p_fill','p_img','d_title','d_list','d_bg','d_tc','d_img','q_link','q_txt','q_bg','q_col','q_size','t_val','t_font','t_size','t_col','t_bg','t_rad','t_pad','t_img','i_url_in','i_w','i_rad','i_op'];
+        const FIELD_IDS = ['p_title','p_cur','p_goal','p_unit','p_bg','p_tc','p_fill','p_img','p_fit','p_bg_op','d_title','d_list','d_bg','d_tc','d_img','d_fit','d_bg_op','q_link','q_txt','q_bg','q_col','q_size','t_val','t_font','t_size','t_col','t_bg','t_rad','t_pad','t_img','t_fit','t_bold','t_italic','t_underline','t_align','t_lh','t_ls','t_stroke_w','t_stroke_c','t_sh_blur','t_sh_col','t_sh_on','t_bg_op','t_col_op','t_w','t_h','i_url_in','i_w','i_h','i_rad','i_op','i_fit'];
 
         function saveSettings() {
             const data = {};
@@ -247,22 +444,129 @@
             }
         }
 
+        // Вспомогательные функции для новых контролов
+        function syncOp(rangeId) {
+            const val = id(rangeId).value;
+            const valEl = id(rangeId + '_val');
+            if (valEl) valEl.textContent = val + '%';
+            updateLinks(); saveSettings();
+        }
+
+        function setTransparent(colorId, opId) {
+            id(colorId).value = '#000000';
+            id(opId).value = 0;
+            const valEl = id(opId + '_val');
+            if (valEl) valEl.textContent = '0%';
+            updateLinks(); saveSettings();
+        }
+
+        function switchImgTab(inputId, mode, btn) {
+            const wrap = btn.closest('.img-input-wrap');
+            wrap.querySelectorAll('.img-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            const urlInput = id(inputId);
+            const fileBtn = id(inputId + '_filebtn');
+            if (mode === 'url') {
+                urlInput.style.display = '';
+                if (fileBtn) fileBtn.style.display = 'none';
+            } else {
+                urlInput.style.display = 'none';
+                if (fileBtn) fileBtn.style.display = 'flex';
+            }
+        }
+
+        function loadImgFile(inputId, previewId, fileInput) {
+            const file = fileInput.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                id(inputId).value = e.target.result; // base64 data URL
+                const preview = id(previewId);
+                if (preview) { preview.src = e.target.result; preview.style.display = 'block'; }
+                updateLinks(); saveSettings();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setFit(hiddenId, val, btn) {
+            id(hiddenId).value = val;
+            btn.closest('.fit-row').querySelectorAll('.fit-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            updateLinks(); saveSettings();
+        }
+
+        function toggleStyle(hiddenId, btnId) {
+            const cur = id(hiddenId).value === '1';
+            id(hiddenId).value = cur ? '0' : '1';
+            id(btnId).classList.toggle('active', !cur);
+            updateLinks(); saveSettings();
+        }
+
+        function setAlign(val) {
+            id('t_align').value = val;
+            ['left','center','right'].forEach(a => id('t_align_' + a).classList.toggle('active', a === val));
+            updateLinks(); saveSettings();
+        }
+
+        // Вспомогательная функция для цвета с прозрачностью → rgba
+        function colorWithOp(hexColor, opRangeId) {
+            const op = id(opRangeId) ? (parseInt(id(opRangeId).value) / 100) : 1;
+            const r = parseInt(hexColor.slice(1,3),16);
+            const g = parseInt(hexColor.slice(3,5),16);
+            const b = parseInt(hexColor.slice(5,7),16);
+            return `rgba(${r},${g},${b},${op})`;
+        }
+
+        // Вспомогательная функция для bg-size/repeat из fit
+        function fitToCSS(fit) {
+            switch(fit) {
+                case 'cover':   return { size: 'cover',   repeat: 'no-repeat' };
+                case 'contain': return { size: 'contain', repeat: 'no-repeat' };
+                case 'tile':    return { size: 'auto',    repeat: 'repeat' };
+                case 'center':  return { size: 'auto',    repeat: 'no-repeat' };
+                case 'stretch': return { size: '100% 100%', repeat: 'no-repeat' };
+                default:        return { size: 'cover',   repeat: 'no-repeat' };
+            }
+        }
+
         function updateLinks() {
             const baseUrl = window.location.origin + window.location.pathname;
-            
-            const p = new URLSearchParams({ type: 'progress', t: id('p_title').value, c: id('p_cur').value, g: id('p_goal').value, u: id('p_unit').value, bg: id('p_bg').value, tc: id('p_tc').value, f: id('p_fill').value, img: id('p_img').value });
+
+            const pBg = colorWithOp(id('p_bg').value, 'p_bg_op');
+            const pFit = id('p_fit') ? id('p_fit').value : 'cover';
+            const p = new URLSearchParams({ type: 'progress', t: id('p_title').value, c: id('p_cur').value, g: id('p_goal').value, u: id('p_unit').value, bg: pBg, tc: id('p_tc').value, f: id('p_fill').value, img: id('p_img').value, fit: pFit });
             id('p_url').value = baseUrl + '?' + p.toString();
 
-            const d = new URLSearchParams({ type: 'donors', t: id('d_title').value, l: id('d_list').value, bg: id('d_bg').value, tc: id('d_tc').value, img: id('d_img').value });
+            const dBg = colorWithOp(id('d_bg').value, 'd_bg_op');
+            const dFit = id('d_fit') ? id('d_fit').value : 'cover';
+            const d = new URLSearchParams({ type: 'donors', t: id('d_title').value, l: id('d_list').value, bg: dBg, tc: id('d_tc').value, img: id('d_img').value, fit: dFit });
             id('d_url').value = baseUrl + '?' + d.toString();
 
             const q = new URLSearchParams({ type: 'qr', link: id('q_link').value, txt: id('q_txt').value, bg: id('q_bg').value, col: id('q_col').value.replace('#',''), sz: id('q_size').value });
             id('q_url').value = baseUrl + '?' + q.toString();
 
-            const t = new URLSearchParams({ type: 'text', val: id('t_val').value, f: id('t_font').value, sz: id('t_size').value, c: id('t_col').value, bg: id('t_bg').value, rad: id('t_rad').value, pad: id('t_pad').value, img: id('t_img').value });
+            const tBg = colorWithOp(id('t_bg').value, 't_bg_op');
+            const tColOp = id('t_col_op') ? (parseInt(id('t_col_op').value)/100) : 1;
+            const tFit = id('t_fit') ? id('t_fit').value : 'cover';
+            const tStroke = id('t_stroke_w').value > 0 ? `${id('t_stroke_w').value}px ${id('t_stroke_c').value}` : 'none';
+            const tShadow = id('t_sh_on').value === '1' ? `${id('t_sh_blur').value}px ${id('t_sh_blur').value}px ${id('t_sh_blur').value}px ${id('t_sh_col').value}` : 'none';
+            const t = new URLSearchParams({ type: 'text',
+                val: id('t_val').value, f: id('t_font').value, sz: id('t_size').value,
+                c: id('t_col').value, cop: tColOp,
+                bg: tBg, rad: id('t_rad').value, pad: id('t_pad').value,
+                img: id('t_img').value, fit: tFit,
+                bold: id('t_bold').value, italic: id('t_italic').value,
+                underline: id('t_underline').value, align: id('t_align').value,
+                lh: id('t_lh').value, ls: id('t_ls').value,
+                stroke: tStroke, shadow: tShadow,
+                w: id('t_w').value, h: id('t_h').value
+            });
             id('t_url').value = baseUrl + '?' + t.toString();
 
-            const i = new URLSearchParams({ type: 'image', url: id('i_url_in').value, w: id('i_w').value, r: id('i_rad').value, o: id('i_op').value });
+            const iOp = id('i_op') ? (parseInt(id('i_op').value)/100) : 1;
+            const iFit = id('i_fit') ? id('i_fit').value : 'cover';
+            const iH = id('i_h') ? id('i_h').value : '0';
+            const i = new URLSearchParams({ type: 'image', url: id('i_url_in').value, w: id('i_w').value, h: iH, r: id('i_rad').value, o: iOp, fit: iFit });
             id('i_url_out').value = baseUrl + '?' + i.toString();
         }
 
@@ -272,18 +576,43 @@
             let html = '';
             if (type === 'progress') {
                 const pct = Math.min((params.get('c') / params.get('g')) * 100, 100);
-                html = `<div class="widget-base" style="background-color:${params.get('bg')}; color:${params.get('tc')}; background-image:url('${decodeURIComponent(params.get('img'))}')"><div style="font-weight:bold; margin-bottom:10px">${params.get('t')}</div><div class="progress-bar-container"><div class="progress-bar-fill" style="width:${pct}%; background-color:${params.get('f')}"></div><div style="position:absolute; width:100%; top:0; text-align:center; font-size:14px; line-height:30px; font-weight:900; text-shadow:1px 1px 2px #000; color:#fff;">${params.get('c')} / ${params.get('g')} ${params.get('u')}</div></div></div>`;
+                const pImg = params.get('img') ? `url('${decodeURIComponent(params.get('img'))}')` : 'none';
+                const pFitVal = params.get('fit') || 'cover';
+                const pFitCSS = { cover:'cover', contain:'contain', tile:'auto', center:'auto', stretch:'100% 100%' }[pFitVal] || 'cover';
+                const pRepeat = pFitVal === 'tile' ? 'repeat' : 'no-repeat';
+                html = `<div class="widget-base" style="background-color:${params.get('bg')}; color:${params.get('tc')}; background-image:${pImg}; background-size:${pFitCSS}; background-repeat:${pRepeat}; background-position:center;"><div style="font-weight:bold; margin-bottom:10px">${params.get('t')}</div><div class="progress-bar-container"><div class="progress-bar-fill" style="width:${pct}%; background-color:${params.get('f')}"></div><div style="position:absolute; width:100%; top:0; text-align:center; font-size:14px; line-height:30px; font-weight:900; text-shadow:1px 1px 2px #000; color:#fff;">${params.get('c')} / ${params.get('g')} ${params.get('u')}</div></div></div>`;
             } else if (type === 'donors') {
                 const list = params.get('l').split(',').map(item => { const [n, v] = item.split(':'); return `<li class="donor-item"><span>${n}</span><b>${v}</b></li>`; }).join('');
-                html = `<div class="widget-base" style="background-color:${params.get('bg')}; color:${params.get('tc')}; background-image:url('${decodeURIComponent(params.get('img'))}')"><div style="font-size:20px; font-weight:bold; text-align:center; margin-bottom:10px;">${params.get('t')}</div><ul class="donors-list">${list}</ul></div>`;
+                const dImg = params.get('img') ? `url('${decodeURIComponent(params.get('img'))}')` : 'none';
+                const dFitVal = params.get('fit') || 'cover';
+                const dFitCSS = { cover:'cover', contain:'contain', tile:'auto', center:'auto', stretch:'100% 100%' }[dFitVal] || 'cover';
+                const dRepeat = dFitVal === 'tile' ? 'repeat' : 'no-repeat';
+                html = `<div class="widget-base" style="background-color:${params.get('bg')}; color:${params.get('tc')}; background-image:${dImg}; background-size:${dFitCSS}; background-repeat:${dRepeat}; background-position:center;"><div style="font-size:20px; font-weight:bold; text-align:center; margin-bottom:10px;">${params.get('t')}</div><ul class="donors-list">${list}</ul></div>`;
             } else if (type === 'qr') {
                 const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(params.get('link'))}&color=${params.get('col')}`;
                 html = `<div class="qr-widget" style="background-color:${params.get('bg')}; color:#${params.get('col')};"><div class="qr-image-wrap"><img src="${qrUrl}"></div><div class="qr-text-line" style="font-size:${params.get('sz')}px;">${params.get('txt')}</div></div>`;
             } else if (type === 'text') {
-                const bgImg = params.get('img') ? `url('${decodeURIComponent(params.get('img'))}')` : 'none';
-                html = `<div class="custom-text-widget" style="color:${params.get('c')}; font-family:${params.get('f')}; font-size:${params.get('sz')}px; background-color:${params.get('bg')}; background-image:${bgImg}; border-radius:${params.get('rad')}px; padding:${params.get('pad')}px; font-weight:bold;">${params.get('val').replace(/\n/g, '<br>')}</div>`;
+                const imgVal = params.get('img') || '';
+                const fitVal = params.get('fit') || 'cover';
+                const bgSizeMap = { cover:'cover', contain:'contain', tile:'auto', center:'auto', stretch:'100% 100%' };
+                const bgRepeatMap = { tile:'repeat' };
+                const bgImg = imgVal ? `url('${decodeURIComponent(imgVal)}')` : 'none';
+                const fontWeight = params.get('bold') === '1' ? 'bold' : 'normal';
+                const fontStyle = params.get('italic') === '1' ? 'italic' : 'normal';
+                const textDecoration = params.get('underline') === '1' ? 'underline' : 'none';
+                const textAlign = params.get('align') || 'left';
+                const lineHeight = params.get('lh') || '1.3';
+                const letterSpacing = params.get('ls') ? params.get('ls') + 'px' : '0px';
+                const stroke = params.get('stroke') && params.get('stroke') !== 'none' ? `-webkit-text-stroke: ${params.get('stroke')};` : '';
+                const shadow = params.get('shadow') && params.get('shadow') !== 'none' ? `text-shadow: ${params.get('shadow')};` : '';
+                const colOp = params.get('cop') || '1';
+                const wStyle = params.get('w') && params.get('w') !== '0' ? `width:${params.get('w')}px;` : '';
+                const hStyle = params.get('h') && params.get('h') !== '0' ? `height:${params.get('h')}px;` : '';
+                html = `<div class="custom-text-widget" style="color:${params.get('c')}; opacity:${colOp}; font-family:${params.get('f')}; font-size:${params.get('sz')}px; font-weight:${fontWeight}; font-style:${fontStyle}; text-decoration:${textDecoration}; text-align:${textAlign}; line-height:${lineHeight}; letter-spacing:${letterSpacing}; background-color:${params.get('bg')}; background-image:${bgImg}; background-size:${bgSizeMap[fitVal]||'cover'}; background-repeat:${bgRepeatMap[fitVal]||'no-repeat'}; background-position:center; border-radius:${params.get('rad')}px; padding:${params.get('pad')}px; ${wStyle}${hStyle}${stroke}${shadow}">${params.get('val').replace(/\n/g, '<br>')}</div>`;
             } else if (type === 'image') {
-                html = `<div class="custom-img-widget"><img src="${decodeURIComponent(params.get('url'))}" style="width:${params.get('w')}px; border-radius:${params.get('r')}%; opacity:${params.get('o')};"></div>`;
+                const iH = params.get('h') && params.get('h') !== '0' ? `height:${params.get('h')}px;` : '';
+                const iFit = params.get('fit') || 'cover';
+                html = `<div class="custom-img-widget"><img src="${decodeURIComponent(params.get('url'))}" style="width:${params.get('w')}px; ${iH} border-radius:${params.get('r')}px; opacity:${params.get('o')}; object-fit:${iFit}; display:block;"></div>`;
             }
             target.innerHTML = html;
         } else {
