@@ -66,13 +66,14 @@
         body.is-widget #widget-overlay { display: flex; }
         body.is-widget #auth-screen, body.is-widget #editor-ui, body.is-widget .header-controls { display: none !important; }
     </style>
+    <script src="argon2.min.js"></script>
 </head>
 <body>
 
     <div id="auth-screen">
         <div class="auth-card">
             <h1>🔐 Доступ ограничен</h1>
-            <input type="password" id="pin-input" placeholder="PIN" maxlength="4">
+            <input type="password" id="pin-input" placeholder="Password">
             <br>
             <button class="auth-btn" onclick="checkAuth()">Войти</button>
         </div>
@@ -142,27 +143,53 @@
     <script>
         const params = new URLSearchParams(window.location.search);
         const type = params.get('type');
-        const HASH_TARGET = "59279341ea59fbf34025024596b670b6df2c9f80e71b9ad19aea71ba43b083fc";
         let currentAuthHash = null;
-        let cloudSaveTimer = null;
 
-        async function hash(string) {
-            const utf8 = new TextEncoder().encode(string);
-            const hashBuffer = await crypto.subtle.digest('SHA-256', utf8);
-            return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+        // Argon2id — медленный хэш, защищает от брутфорса
+        // Соль фиксированная и публичная — это нормально, она лишь делает хэш уникальным для этого сайта
+        const ARGON2_SALT = 'maiiastream2024!!';
+        const ARGON2_PARAMS = { iterations: 3, memorySize: 65536, parallelism: 1, hashLength: 32 };
+
+        async function computeArgon2Hash(password) {
+            const result = await window.hashwasm.argon2id({
+                password: password,
+                salt: ARGON2_SALT,
+                iterations: 3,
+                memorySize: 65536,
+                parallelism: 1,
+                hashLength: 32,
+                outputType: 'hex'
+            });
+            return result;
         }
 
         async function checkAuth() {
             const val = document.getElementById('pin-input').value;
-            const h = await hash(val);
-            if (h === HASH_TARGET) {
-                currentAuthHash = h;
-                sessionStorage.setItem('auth_stream', 'true');
-                sessionStorage.setItem('auth_hash', h);
-                showEditor();
-                await loadFromCloud();
-            } else {
-                alert('Неверный код!');
+            if (!val) return;
+
+            const btn = document.querySelector('.auth-btn');
+            btn.disabled = true;
+            btn.textContent = '...';
+
+            try {
+                const h = await computeArgon2Hash(val);
+                // Ищем файл с именем = хэш пароля — если существует, доступ открыт
+                const res = await fetch(`${h}.ok`, { method: 'HEAD' });
+                if (res.ok) {
+                    currentAuthHash = h;
+                    sessionStorage.setItem('auth_stream', 'true');
+                    sessionStorage.setItem('auth_hash', h);
+                    showEditor();
+                    loadSettings();
+                    updateLinks();
+                } else {
+                    alert('Неверный пароль!');
+                }
+            } catch(e) {
+                alert('Неверный пароль!');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Войти';
             }
         }
 
@@ -195,54 +222,9 @@
                 if (el) data[fid] = el.value;
             });
             localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
-            scheduleCloudSave(data);
         }
 
-        function scheduleCloudSave(data) {
-            if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
-            cloudSaveTimer = setTimeout(() => saveToCloud(data), 1000);
-        }
 
-        async function saveToCloud(data) {
-            const authHash = currentAuthHash || sessionStorage.getItem('auth_hash');
-            if (!authHash) return;
-            try {
-                await fetch('/api/settings', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json', 'X-Auth-Hash': authHash },
-                    body: JSON.stringify(data)
-                });
-            } catch(e) {
-                console.warn('Не удалось сохранить в облако:', e);
-            }
-        }
-
-        async function loadFromCloud() {
-            const authHash = currentAuthHash || sessionStorage.getItem('auth_hash');
-            if (!authHash) return;
-            try {
-                const res = await fetch('/api/settings', {
-                    headers: { 'X-Auth-Hash': authHash }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data) {
-                        FIELD_IDS.forEach(fid => {
-                            const el = id(fid);
-                            if (el && data[fid] !== undefined && data[fid] !== '') {
-                                el.value = data[fid];
-                            }
-                        });
-                        localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
-                        updateLinks();
-                        return;
-                    }
-                }
-            } catch(e) {
-                console.warn('Не удалось загрузить из облака, используем локальные:', e);
-            }
-            loadSettings();
-        }
 
         function loadSettings() {
             const raw = localStorage.getItem(SETTINGS_KEY);
@@ -258,18 +240,9 @@
             } catch(e) {}
         }
 
-        async function resetSettings() {
+        function resetSettings() {
             if (confirm('Сбросить все настройки к значениям по умолчанию?')) {
                 localStorage.removeItem(SETTINGS_KEY);
-                const authHash = currentAuthHash || sessionStorage.getItem('auth_hash');
-                if (authHash) {
-                    try {
-                        await fetch('/api/settings', {
-                            method: 'DELETE',
-                            headers: { 'X-Auth-Hash': authHash }
-                        });
-                    } catch(e) {}
-                }
                 location.reload();
             }
         }
@@ -318,7 +291,7 @@
                 currentAuthHash = sessionStorage.getItem('auth_hash');
                 showEditor();
                 loadSettings();
-                loadFromCloud().then(() => updateLinks());
+                updateLinks();
             } else {
                 loadSettings();
             }

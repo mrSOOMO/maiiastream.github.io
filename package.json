@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "@netlify/blobs": "^8.1.0"
+    "@netlify/blobs": "^8.1.0",
+    "argon2-browser": "^1.18.0",
+    "hash-wasm": "^4.12.0"
   }
 }

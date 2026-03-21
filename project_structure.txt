@@ -1,0 +1,15 @@
+maiiastream.github.io/
+    auth.mjs
+    authReadme.md
+    index.html
+    netlify.toml
+    package-lock.json
+    package.json
+    .idea/
+        .gitignore
+        misc.xml
+        vcs.xml
+        workspace.xml
+    netlify/
+        functions/
+            settings.mjs
